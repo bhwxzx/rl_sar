@@ -692,13 +692,16 @@ void testGamepadMorphologyRoundTrip()
     const auto states = createLWStates(rl, names);
     for (const auto& entry : states) rl.fsm.AddState(entry.second);
     rl.fsm.SetInitialState("RLFSMStateRLLocomotion_Leg");
-    rl.control.x = 0.5f;
+    rl.control.x = 0.35f;
+    float held_axis = 0.0f;
     const auto cycle = [&](Key key = Key::None) {
         rl.control.SetGamepad(key);
         rl.StateController(&rl.robot_state, &rl.robot_command, false);
         rl.control.ClearInput();
-        require(rl.control.x == 0.5f && rl.control.yaw == 0.0f,
-                "morphology operation changed the held stick command");
+        const bool leg_balance = rl.fsm.current_state_ == states.at("RLFSMStateRLLocomotion_Leg");
+        const float expected_yaw = held_axis * (leg_balance ? 0.35f : 0.5f);
+        require(rl.control.x == 0.35f && std::abs(rl.control.yaw - expected_yaw) < 1e-6f,
+                "held joystick command differs on the active FSM frame");
     };
     for (bool to_wheel : {true, false})
     {
@@ -724,6 +727,8 @@ void testGamepadMorphologyRoundTrip()
                     && rl.LoadLWPolicyActivation()->generation == generation,
                 "invalid request interrupted or replaced the active locomotion");
 
+        held_axis = to_wheel ? 1.0f : -1.0f;
+        rl.SetLWJoystickYaw(held_axis * rl.GetLWBaseRuntimeConfiguration().vel_command[2]);
         cycle(start);
         cycle();
         require(rl.fsm.current_state_ == states.at(transition), "wrong transition entered");
@@ -743,6 +748,9 @@ void testGamepadMorphologyRoundTrip()
                     && rl.fsm.mode_ == FSM::Mode::NORMAL && rl.LoadLWPolicyActivation(),
                 "completion failed or an ignored request triggered a reversal");
     }
+    rl.InitControl();
+    rl.DeactivateLWPolicy();
+    require(rl.control.yaw == 0.0f, "reset restored a previous joystick sample");
 }
 
 void testGetDownCompletesToPassive(RL& rl, const StateMap& states)

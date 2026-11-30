@@ -800,7 +800,7 @@ void RL_Real::ApplyPendingInput()
     const auto& input = joystick_input_snapshot_;
     this->control.x = input.x;
     this->control.y = input.y;
-    this->control.yaw = input.yaw;
+    SetLWJoystickYaw(input.yaw);
     if (input.event_sequence != consumed_gamepad_sequence_)
     {
         consumed_gamepad_sequence_ = input.event_sequence;
@@ -815,9 +815,7 @@ void RL_Real::ApplyJoystickFaultGate() noexcept
         return;
     }
 
-    this->control.x = 0.0f;
-    this->control.y = 0.0f;
-    this->control.yaw = 0.0f;
+    InitControl();
     this->control.current_gamepad = Input::Gamepad::None;
     this->control.last_gamepad = Input::Gamepad::None;
 }

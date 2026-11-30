@@ -72,6 +72,8 @@ struct LWPolicyRuntimeConfiguration
     float period_seconds = 0.0f;
     float output_max_age_seconds = 0.0f;
     float clip_obs = 0.0f;
+    bool clip_obs_before_scale = false;
+    float joystick_yaw_ratio = 1.0f;
     float ang_vel_scale = 0.0f;
     float dof_pos_scale = 0.0f;
     float dof_vel_scale = 0.0f;

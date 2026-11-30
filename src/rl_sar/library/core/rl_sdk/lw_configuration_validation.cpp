@@ -522,7 +522,8 @@ LWValidatedPolicyConfiguration LWValidatedBaseConfiguration::validatePolicy(
     requirePositiveVector(policy_config, "torque_limits", dofs, source);
     requireFiniteVector(policy_config, "default_dof_pos", dofs, source);
     requireFiniteVector(policy_config, "gait_command", 3, source);
-    requireFiniteVector(policy_config, "vel_command", 3, source);
+    const auto velocity_limits =
+        requireFiniteVector(policy_config, "vel_command", 3, source);
     requireUniqueIndices(policy_config, "joint_mapping", dofs, dofs, source);
     requireUniqueIndices(policy_config, "wheel_indices", 2, dofs, source);
 
@@ -689,6 +690,18 @@ LWValidatedPolicyConfiguration LWValidatedBaseConfiguration::validatePolicy(
     runtime.period_seconds = runtime.dt * runtime.decimation;
     runtime.output_max_age_seconds = 3.0f * runtime.period_seconds;
     runtime.clip_obs = policy_config["clip_obs"].as<float>();
+    if (policy_config["clip_obs_before_scale"])
+    {
+        runtime.clip_obs_before_scale =
+            requireValue<bool>(policy_config, "clip_obs_before_scale", source);
+    }
+    // The joystick mailbox carries a command already scaled by the common limit.
+    const float base_yaw = std::abs(runtime_.vel_command[2]);
+    const float policy_yaw = std::abs(velocity_limits[2]);
+    if (policy_yaw < base_yaw)
+    {
+        runtime.joystick_yaw_ratio = policy_yaw / base_yaw;
+    }
     runtime.model_name = model_name;
     runtime.observations = observations;
     runtime.observation_layout = std::move(observation_layout);

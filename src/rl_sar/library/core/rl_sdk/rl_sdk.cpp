@@ -455,6 +455,13 @@ void RL::ComputeLWObservationInto(
             "LW observation output has the wrong size");
     }
 
+    const float clip = policy_configuration.clip_obs;
+    const bool clip_first = policy_configuration.clip_obs_before_scale;
+    const auto scale_observation = [clip, clip_first](float raw, float scale)
+    {
+        return clip_first ? clamp(raw, -clip, clip) * scale
+                          : clamp(raw * scale, -clip, clip);
+    };
     for (const LWObservationLayoutEntry& entry : layout)
     {
         float* destination = output.data() + entry.offset;
@@ -462,9 +469,9 @@ void RL::ComputeLWObservationInto(
         {
             case LWObservationKind::AngularVelocity:
                 for (std::size_t i = 0; i < entry.size; ++i)
-                    destination[i] = policy_obs.ang_vel[i]
-                        * policy_configuration.ang_vel_scale;
-                break;
+                    destination[i] = scale_observation(
+                        policy_obs.ang_vel[i], policy_configuration.ang_vel_scale);
+                continue;
             case LWObservationKind::GravityVector:
                 writeInverseRotatedVector(
                     policy_obs.base_quat,
@@ -473,9 +480,9 @@ void RL::ComputeLWObservationInto(
                 break;
             case LWObservationKind::Commands:
                 for (std::size_t i = 0; i < entry.size; ++i)
-                    destination[i] = policy_obs.commands[i]
-                        * policy_configuration.commands_scale[i];
-                break;
+                    destination[i] = scale_observation(
+                        policy_obs.commands[i], policy_configuration.commands_scale[i]);
+                continue;
             case LWObservationKind::DofPosition:
                 for (std::size_t i = 0; i < entry.size; ++i)
                 {
@@ -484,15 +491,14 @@ void RL::ComputeLWObservationInto(
                         ? 0.0f
                         : policy_obs.dof_pos[i]
                             - policy_configuration.default_dof_pos[i];
-                    destination[i] = relative
-                        * policy_configuration.dof_pos_scale;
+                    destination[i] = scale_observation(relative, policy_configuration.dof_pos_scale);
                 }
-                break;
+                continue;
             case LWObservationKind::DofVelocity:
                 for (std::size_t i = 0; i < entry.size; ++i)
-                    destination[i] = policy_obs.dof_vel[i]
-                        * policy_configuration.dof_vel_scale;
-                break;
+                    destination[i] = scale_observation(
+                        policy_obs.dof_vel[i], policy_configuration.dof_vel_scale);
+                continue;
             case LWObservationKind::Actions:
                 std::copy(
                     policy_obs.actions.begin(),
@@ -504,6 +510,8 @@ void RL::ComputeLWObservationInto(
                     policy_obs.gait_phase.begin(),
                     policy_obs.gait_phase.end(),
                     destination);
+                // The leg actor's sine/cosine term has no raw clip.
+                if (clip_first) continue;
                 break;
             case LWObservationKind::MotionCommand:
                 if (motion_reference == nullptr)
@@ -542,11 +550,10 @@ void RL::ComputeLWObservationInto(
                 }
                 break;
         }
-    }
-    const float clip = policy_configuration.clip_obs;
-    for (float& value : output)
-    {
-        value = clamp(value, -clip, clip);
+        for (std::size_t i = 0; i < entry.size; ++i)
+        {
+            destination[i] = clamp(destination[i], -clip, clip);
+        }
     }
 }
 
@@ -605,6 +612,23 @@ void RL::InitControl()
     this->control.x = 0.0f;
     this->control.y = 0.0f;
     this->control.yaw = 0.0f;
+    lw_joystick_base_yaw_.reset();
+}
+
+void RL::SetLWJoystickYaw(float base_yaw_command) noexcept
+{
+    lw_joystick_base_yaw_ = base_yaw_command;
+    RefreshLWJoystickYaw();
+}
+
+void RL::RefreshLWJoystickYaw() noexcept
+{
+    if (lw_joystick_base_yaw_)
+    {
+        const auto* policy = control_policy_activation_.definition;
+        control.yaw = *lw_joystick_base_yaw_
+            * (policy ? policy->runtime.joystick_yaw_ratio : 1.0f);
+    }
 }
 
 void RL::InitJointNum(size_t num_joints)
@@ -859,6 +883,7 @@ std::uint64_t RL::ActivateLWPolicy(
     control_policy_activation_.motion_length = motion_length;
     control_policy_activation_.activated_at =
         std::chrono::steady_clock::now();
+    RefreshLWJoystickYaw();
     lw_policy_activation_.publish(control_policy_activation_);
     return control_policy_activation_.generation;
 }
@@ -866,6 +891,7 @@ std::uint64_t RL::ActivateLWPolicy(
 void RL::DeactivateLWPolicy()
 {
     control_policy_activation_ = {};
+    RefreshLWJoystickYaw();
     lw_policy_activation_.publish(control_policy_activation_);
 }
 

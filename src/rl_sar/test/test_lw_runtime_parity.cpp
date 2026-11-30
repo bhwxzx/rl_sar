@@ -391,6 +391,76 @@ void testTorqueWarningPrintingDoesNotChangeDetection()
     }
 }
 
+void testLegLocoArchiveObservationHistory()
+{
+    constexpr const char* policy = "LW/robot_lab/leg_loco";
+    constexpr std::size_t frame_width = 41;
+    constexpr std::size_t history_length = 10;
+    Harness harness;
+    auto& rl = harness.rl;
+    rl.SetPolicyRoot(POLICY_DIR);
+    rl.ReadYaml("LW", "base.yaml");
+    rl.PreloadModel(policy);
+    auto model = std::make_shared<CountingModel>();
+    rl.preloaded_models_[policy] = model;
+    rl.PreloadLWPolicyContext(policy);
+    rl.ActivateLWPolicy(policy);
+    rl.source.motor_state.q = rl.GetLWPolicyDefinition(policy)->runtime.default_dof_pos;
+    std::fill(rl.source.motor_state.dq.begin(), rl.source.motor_state.dq.end(), 0.0f);
+    rl.control.gait_frequency = 1.25f;
+
+    const std::vector<float> stick = {0.0f, 1.0f, 0.5f, -1.0f, -0.5f,
+                                      0.25f, -0.125f, 0.75f, -0.75f, 0.0f, 0.5f, 0.0f};
+    std::vector<std::vector<float>> expected_frames;
+    for (std::size_t step = 0; step < stick.size(); ++step)
+    {
+        const float sample = static_cast<float>(step + 1);
+        rl.source.imu.gyroscope = {125.0f, -125.0f, sample};
+        rl.source.motor_state.q[0] = 0.01f * sample;
+        rl.source.motor_state.q[8] = sample;
+        rl.source.motor_state.dq[8] = -140.0f;
+        rl.source.motor_state.dq[9] = sample;
+        model->actions[0] = sample;
+        rl.SetLWJoystickYaw(stick[step] * rl.GetLWBaseRuntimeConfiguration().vel_command[2]);
+        harness.core.runControlCycle({});
+        harness.core.runInferenceCycle(false);
+        const auto& input = model->last_input;
+        require(model->forward_calls == step + 1 && input.size() == frame_width * history_length,
+                "leg policy missed a control sample");
+
+        // Archive offsets are relative to one complete actor observation.
+        const float yaw = 0.35f * stick[step];
+        const float phase = 2.0f * 3.14159265f * 1.25f * 0.02f * static_cast<float>(step);
+        std::vector<float> expected(frame_width, 0.0f);
+        expected[0] = 25.0f;
+        expected[1] = -25.0f;
+        expected[2] = 0.25f * sample;
+        expected[5] = -1.0f;  // projected gravity, z
+        expected[8] = yaw;
+        expected[9] = 0.01f * sample;
+        expected[27] = -5.0f;  // wheel velocities follow the eight leg velocities
+        expected[28] = 0.05f * sample;
+        expected[29] = static_cast<float>(step);  // previous action, zero on entry
+        if (std::abs(yaw) > 0.1f)
+        {
+            expected[39] = std::sin(phase);
+            expected[40] = std::cos(phase);
+        }
+        expected_frames.push_back(std::move(expected));
+
+        for (std::size_t frame = 0; frame < history_length; ++frame)
+        {
+            const std::size_t age = history_length - 1 - frame;
+            const std::size_t sample_index = step >= age ? step - age : 0;
+            const float* begin = input.data() + frame * frame_width;
+            requireVectorEqual(
+                std::vector<float>(begin, begin + frame_width), expected_frames[sample_index],
+                "leg observation history, step " + std::to_string(step)
+                    + ", frame " + std::to_string(frame));
+        }
+    }
+}
+
 void testTargetClippingAndInvalidModelOutputs()
 {
     for (const char* policy : {"LW/robot_lab/leg_loco",
@@ -1443,6 +1513,7 @@ int main()
     {
         testNominalReplayParity();
         testExactPolicyInferenceReplayParity();
+        testLegLocoArchiveObservationHistory();
         testExactTransitionPolicyInferenceReplayParity();
         testEffectiveCommandKeepsGaitObservationCoherent();
         testTemporaryInhibitionPreservesPhaseClock();

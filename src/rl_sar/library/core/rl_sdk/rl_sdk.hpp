@@ -14,6 +14,7 @@
 #include <tbb/concurrent_queue.h>
 #include <vector>
 #include <memory>
+#include <optional>
 #include <fstream>
 #include <mutex>
 #include <atomic>
@@ -371,6 +372,7 @@ public:
     void InitObservations();
     void InitOutputs();
     void InitControl();
+    void SetLWJoystickYaw(float base_yaw_command) noexcept;
     void InitRL(std::string robot_config_path);
     void InitJointNum(size_t num_joints);
     void SetLWBaseRuntimeConfiguration(
@@ -515,6 +517,8 @@ private:
         std::shared_ptr<const LWPolicyDefinition>> lw_policy_definitions_;
     std::unordered_map<std::string, std::unique_ptr<MotionLoaderLW>>
         preloaded_lw_motion_players_;
+    void RefreshLWJoystickYaw() noexcept;
+    std::optional<float> lw_joystick_base_yaw_;
     LWPolicyActivation control_policy_activation_{};
     LWSpscLatestValue<LWPolicyActivation> lw_policy_activation_;
     LWSpscLatestValue<LWMotionReferenceSnapshot> lw_motion_reference_;

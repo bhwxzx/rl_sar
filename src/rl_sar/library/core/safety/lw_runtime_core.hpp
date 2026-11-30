@@ -667,9 +667,7 @@ private:
         {
             return;
         }
-        rl_->control.x = 0.0f;
-        rl_->control.y = 0.0f;
-        rl_->control.yaw = 0.0f;
+        rl_->InitControl();
     }
 
     void publishPolicyInput(
@@ -753,9 +751,7 @@ private:
 
     void applyControlledFallbackCommand()
     {
-        rl_->control.x = 0.0f;
-        rl_->control.y = 0.0f;
-        rl_->control.yaw = 0.0f;
+        rl_->InitControl();
         rl_->control.ClearInput();
         if (!controlled_fallback_applied_.exchange(
                 true, std::memory_order_acq_rel))
