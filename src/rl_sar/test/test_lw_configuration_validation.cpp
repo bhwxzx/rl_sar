@@ -383,13 +383,13 @@ void testCurrentLWConfigurationsAndModels()
     // All LW ONNX baselines cross-checked independently
     // against archived JIT weights/forward structure with NumPy (not the JIT engine).
     const std::vector<ExpectedPolicy> policies = {
-        // Archive: LW/leg_loco/2026-12-06-23-38-37 (model_50000)
-        // ONNX SHA-256: e9c2d7c71c327f3c0cedcc30c5240e9ee603f0d25947b0fa78c223c04a97ba66
+        // Archive: LW/leg_loco/2026-12-07-15-00-01 (model_50000)
+        // ONNX SHA-256: fccd564309036f199b3d574c4716afe2a71a391a855bb73fc2e8816e083da816
         {"LW/robot_lab/leg_loco", 41, 410,
-         {-0x1.6247ccp-2F, 0x1.1e2ac8p-3F, -0x1.cb75e6p-2F,
-          -0x1.fd8062p-2F, -0x1.31d82p-5F, 0x1.1026a6p-1F,
-          -0x1.63b81cp-1F, 0x1.c9eb5cp-3F, 0x1.bdc15cp-3F,
-          -0x1.693c5ep-2F}},
+         {-0x1.922074p-2F, 0x1.ec8b9p-7F, -0x1.0164acp+0F,
+          -0x1.e4db98p-1F, 0x1.8fac6cp-1F, 0x1.8dd42ap-1F,
+          -0x1.40a346p-3F, -0x1.495c58p+0F, 0x1.91602ep-3F,
+          0x1.579ebep-1F}},
         // Archive: LW/wheel_loco/2026-10-02-14-30-02
         // ONNX SHA-256: ef6cf9f83ffcf559e15d1e4e8da138fcd6d0c8c0b8fd02e1de5a4f021817429b
         {"LW/robot_lab/wheel_loco", 39, 390,
