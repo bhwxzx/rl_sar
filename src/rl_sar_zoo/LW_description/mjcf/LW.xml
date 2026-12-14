@@ -38,7 +38,7 @@
         <light directional="true" diffuse=".8 .8 .8" pos="0 0 10" dir="0 0 -10"/>
 
         <body name="base_link" pos="0 0 0.73">
-            <inertial pos="0.08622748 -9.382e-05 -0.03217461" mass="10.802295" fullinertia="0.11709101 0.12021585 0.11536991 -0.0004895 -0.00942922 0.00018346"/>
+            <inertial pos="0.08814653 0.00000832 -0.03217074" mass="11.18048198" fullinertia="0.11990801 0.12368026 0.11909712 -0.00044241 -0.00922882 0.00011000"/>
             <joint type="free" limited="false" damping="0.0000" stiffness="0.0000" armature="0"/>
             <site name="imu" pos="0 0 0"/>
             <geom class="visual" rgba="0.79216 0.81961 0.93333 1" mesh="base_link" />

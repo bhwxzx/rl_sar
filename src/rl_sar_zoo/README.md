@@ -28,5 +28,17 @@ the time of import:
 - added terrain metadata
   `LW_description/mjcf/assets/terrain/blind_rough_and_stairs_terrain_info.txt`.
 
-`LW_DESCRIPTION_MANIFEST.sha256` records the exact imported package contents.
+## LW model update of 2026-12-12
+
+`LW_description/urdf/LW.urdf` and all 11 STL files in `urdf/meshes/` come
+from [LW_datasets at f79fff1](https://github.com/bhwxzx/LW_datasets/tree/f79fff167c969f1a06671c9b45c0477ac6d125b7/urdf/LW_description).
+The revised power socket mass changes the mass, center of mass and inertia
+tensor of `base_link`. Both `mjcf/LW.xml` and `mjcf/LW_inertial.xml` use the
+same values in MuJoCo's `xx yy zz xy xz yz` order.
+
+The MuJoCo scenes retain the existing meshes in `mjcf/assets/`. The simplified
+base mesh has 190,000 triangles. The original URDF mesh has 627,740 triangles
+and exceeds the STL face limit of some MuJoCo versions.
+
+`LW_DESCRIPTION_MANIFEST.sha256` records the current package contents.
 Intentional future asset changes must update that manifest in the same commit.
