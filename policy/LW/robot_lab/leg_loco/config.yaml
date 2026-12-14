@@ -1,9 +1,9 @@
 LW/robot_lab/leg_loco:
   model_name: "policy.onnx"
-  num_observations:  41   # 3 3 3 10 10 10 2
-  observations: ["ang_vel", "gravity_vec", "commands", "dof_pos", "dof_vel", "actions", "gait_phase"]
+  num_observations:  39   # 3 3 3 10 10 10
+  observations: ["ang_vel", "gravity_vec", "commands", "dof_pos", "dof_vel", "actions"]
   observations_history: [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]  # 0 is the latest observation
-  observations_history_priority: "time"  # ten complete 41-value frames, oldest to newest
+  observations_history_priority: "time"  # ten complete 39-value frames, oldest to newest
   clip_obs: 100.0
   clip_obs_before_scale: true
   # Target bounds after action scale/default offset, in policy joint order:

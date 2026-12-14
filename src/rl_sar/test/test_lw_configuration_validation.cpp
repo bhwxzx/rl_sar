@@ -383,27 +383,27 @@ void testCurrentLWConfigurationsAndModels()
     // All LW ONNX baselines cross-checked independently
     // against archived JIT weights/forward structure with NumPy (not the JIT engine).
     const std::vector<ExpectedPolicy> policies = {
-        // Archive: LW/leg_loco/2026-12-11-10-48-54 (model_50000)
-        // ONNX SHA-256: 9737696c6478d5287f633e66b9e700515ec7640cd2c535f900d5e15a2bf1ea12
-        {"LW/robot_lab/leg_loco", 41, 410,
-         {0x1.ba9bf2p-4F, -0x1.b615d8p-1F, -0x1.653004p-1F,
-          -0x1.399a54p-1F, 0x1.45da9ap-2F, 0x1.5eda0ep-1F,
-          -0x1.96528p-1F, -0x1.b7c59ap+0F, 0x1.5368c4p-1F,
-          -0x1.ca016ap-5F}},
-        // Archive: LW/wheel_loco/2026-10-02-14-30-02
-        // ONNX SHA-256: ef6cf9f83ffcf559e15d1e4e8da138fcd6d0c8c0b8fd02e1de5a4f021817429b
+        // Archive: LW/leg_loco/2026-12-13-18-24-32 (model_50000)
+        // ONNX SHA-256: 04e1eebb7681abe3457f161b1b2dfabb7d991a7d66053e13e78663b375cd47ae
+        {"LW/robot_lab/leg_loco", 39, 390,
+         {-0x1.7871b4p-1F, 0x1.9e1c12p-2F, -0x1.837c98p-2F,
+          0x1.682c0ap-2F, 0x1.d404f4p-1F, 0x1.5851cp+0F,
+          -0x1.737a06p-5F, 0x1.b9466cp-1F, 0x1.4c69ep-3F,
+          0x1.91b91ap-1F}},
+        // Archive: LW/wheel_loco/2026-12-13-13-28-20 (model_49999)
+        // ONNX SHA-256: 2a70ff8498fbf6184598c8115f0f8aecd69f25b776bc0239b3192f858d0efcb8
         {"LW/robot_lab/wheel_loco", 39, 390,
-         {-0x1.6898acp-1F, 0x1.f6f2dep-3F, -0x1.4e2cap-4F,
-          -0x1.2a4858p+1F, -0x1.166d5cp-2F, 0x1.015a7ap+0F,
-          -0x1.23a9aep-1F, 0x1.6ab942p-3F, 0x1.4f9692p+0F,
-          0x1.0780b8p+2F}},
-        // Archive: LW/leg_to_wheel/2026-11-13-14-38-44
-        // ONNX SHA-256: e3275f69a22d082aad18a9caf9a74f621b342cf1b2ef03c895c39585bccb858c
+         {-0x1.10f5acp-4F, 0x1.834deap-2F, -0x1.460a72p+0F,
+          -0x1.44790ap+1F, 0x1.35ea1ap+0F, 0x1.e8ffacp-2F,
+          -0x1.34207ep-2F, 0x1.42c39p-1F, -0x1.4e8efcp-3F,
+          0x1.53f81ap+2F}},
+        // Archive: LW/leg_to_wheel/2026-12-12-22-34-20 (model_49999)
+        // ONNX SHA-256: 0e91a843c4c68d9d66d146ff6726095598a4ef85223a58289359374f5a1aee55
         {"LW/robot_lab/leg_to_wheel", 59, 590,
-         {-0x1.ce3f4p-5F, -0x1.bc3fb2p-4F, -0x1.53ab1ap-1F,
-          -0x1.508712p-2F, 0x1.1d9e5ep-4F, -0x1.1a5992p-1F,
-          -0x1.27c46ep-1F, 0x1.0ed66cp-1F, -0x1.148f6p+0F,
-          0x1.64278ep+0F}},
+         {-0x1.cffacp-6F, 0x1.6e177cp-4F, -0x1.9168ep-1F,
+          -0x1.3c64ccp-1F, 0x1.021f44p-2F, -0x1.aa0eep-1F,
+          -0x1.244244p-2F, 0x1.4bac24p-4F, -0x1.0df292p+0F,
+          0x1.83666ep+0F}},
         // Archive: LW/wheel_to_leg/2026-11-11-19-54-20
         // ONNX SHA-256: b51a9fb89569c5beeb6dce3d393cd00e7e707116795cd0a9cc145571f43b6583
         {"LW/robot_lab/wheel_to_leg", 59, 590,
@@ -655,13 +655,13 @@ void testInvalidPolicyConfigurationIsRejected()
         "unsupported observation 'misspelled_observation'");
 
     YAML::Node wrong_dimension = YAML::Clone(original);
-    wrong_dimension["num_observations"] = 40;
+    wrong_dimension["num_observations"] = 41;
     requireFailure(
         [&]() {
             ValidateLWPolicyConfiguration(
                 base, wrong_dimension, "dimension-policy");
         },
-        "num_observations expected 41, got 40");
+        "num_observations expected 39, got 41");
 
     YAML::Node bad_priority = YAML::Clone(original);
     bad_priority["observations_history_priority"] = "frames";

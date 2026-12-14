@@ -394,7 +394,7 @@ void testTorqueWarningPrintingDoesNotChangeDetection()
 void testLegLocoArchiveObservationHistory()
 {
     constexpr const char* policy = "LW/robot_lab/leg_loco";
-    constexpr std::size_t frame_width = 41;
+    constexpr std::size_t frame_width = 39;
     constexpr std::size_t history_length = 10;
     Harness harness;
     auto& rl = harness.rl;
@@ -421,6 +421,7 @@ void testLegLocoArchiveObservationHistory()
         rl.source.motor_state.dq[8] = -140.0f;
         rl.source.motor_state.dq[9] = sample;
         model->actions[0] = sample;
+        model->actions[9] = -sample;
         rl.SetLWJoystickYaw(stick[step] * rl.GetLWBaseRuntimeConfiguration().vel_command[2]);
         harness.core.runControlCycle({});
         harness.core.runInferenceCycle(false);
@@ -430,7 +431,6 @@ void testLegLocoArchiveObservationHistory()
 
         // Archive offsets are relative to one complete actor observation.
         const float yaw = 0.35f * stick[step];
-        const float phase = 2.0f * 3.14159265f * 1.25f * 0.02f * static_cast<float>(step);
         std::vector<float> expected(frame_width, 0.0f);
         expected[0] = 25.0f;
         expected[1] = -25.0f;
@@ -441,11 +441,7 @@ void testLegLocoArchiveObservationHistory()
         expected[27] = -5.0f;  // wheel velocities follow the eight leg velocities
         expected[28] = 0.05f * sample;
         expected[29] = static_cast<float>(step);  // previous action, zero on entry
-        if (std::abs(yaw) > 0.1f)
-        {
-            expected[39] = std::sin(phase);
-            expected[40] = std::cos(phase);
-        }
+        expected[38] = -static_cast<float>(step);  // last action ends the frame
         expected_frames.push_back(std::move(expected));
 
         for (std::size_t frame = 0; frame < history_length; ++frame)
@@ -714,12 +710,20 @@ void testMotionReferenceRuntimeGating()
     }
 }
 
+void prepareGaitInferenceHarness(Harness& harness)
+{
+    // Exercise the phase clock independently of the deployed leg model's inputs.
+    harness.rl.control.gait_frequency = 1.5f;
+    prepareMotionInferenceHarness(
+        harness, {"commands", "gait_phase"}, 5, "LW/robot_lab/leg_loco");
+}
+
 LWInferenceTraceSnapshot runInferenceObservationScenario(
     bool external_input_fault,
     LWSafetyEvent event = LWSafetyEvent::Count)
 {
     Harness harness;
-    prepareInferenceHarness(harness);
+    prepareGaitInferenceHarness(harness);
     if (event != LWSafetyEvent::Count)
     {
         harness.core.reportSafetyEvent(event);
@@ -779,7 +783,7 @@ void testEffectiveCommandKeepsGaitObservationCoherent()
 void testTemporaryInhibitionPreservesPhaseClock()
 {
     Harness harness;
-    prepareInferenceHarness(harness);
+    prepareGaitInferenceHarness(harness);
 
     harness.core.runInferenceCycle(false);
     harness.cycle(0.4f);
@@ -808,7 +812,7 @@ void testTemporaryInhibitionPreservesPhaseClock()
 void testGaitClockCommitAndActivationBoundaries()
 {
     Harness harness;
-    prepareInferenceHarness(harness);
+    prepareGaitInferenceHarness(harness);
     require(harness.core.gaitPhaseTime() == 0.0f, "initial gait clock not zero");
     harness.core.runInferenceCycle(false);
     LWInferenceTraceSnapshot first;
@@ -832,7 +836,7 @@ void testGaitClockCommitAndActivationBoundaries()
         "activation did not restart phase at episode zero");
 
     Harness failed;
-    prepareInferenceHarness(failed);
+    prepareGaitInferenceHarness(failed);
     LWInferenceCycleHooks hooks;
     hooks.after_forward = [](){throw std::runtime_error("injected pre-publication failure");};
     bool caught = false;
@@ -998,8 +1002,8 @@ void testPolicyGenerationSwitchBindsTypedRuntimeConfiguration()
         leg_definition && wheel_definition,
         "typed policy definitions were not retained");
     require(
-        leg_definition->runtime.observations.size()
-            != wheel_definition->runtime.observations.size(),
+        leg_definition->runtime.action_scale != wheel_definition->runtime.action_scale
+            && leg_definition->runtime.default_dof_pos != wheel_definition->runtime.default_dof_pos,
         "test policies do not expose distinct typed configurations");
 
     const std::uint64_t leg_generation =
