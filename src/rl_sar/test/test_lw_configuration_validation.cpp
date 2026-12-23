@@ -404,13 +404,13 @@ void testCurrentLWConfigurationsAndModels()
           -0x1.3c64ccp-1F, 0x1.021f44p-2F, -0x1.aa0eep-1F,
           -0x1.244244p-2F, 0x1.4bac24p-4F, -0x1.0df292p+0F,
           0x1.83666ep+0F}},
-        // Archive: LW/wheel_to_leg/2026-11-11-19-54-20
-        // ONNX SHA-256: b51a9fb89569c5beeb6dce3d393cd00e7e707116795cd0a9cc145571f43b6583
+        // Archive: LW/wheel_to_leg/2026-12-15-19-36-22 (model_49999)
+        // ONNX SHA-256: 044b1abf9578878a9cf765214d18c954720487281e9eed70162c7c0428275abb
         {"LW/robot_lab/wheel_to_leg", 59, 590,
-         {-0x1.a88a6cp-3F, -0x1.41c69p-3F, -0x1.bceae6p-1F,
-          -0x1.79e7a8p-2F, -0x1.5a1fap-2F, -0x1.9fc7bcp-3F,
-          -0x1.81a954p-4F, -0x1.03ba12p-2F, 0x1.6a868ep-2F,
-          0x1.b49aa6p-5F}},
+         {-0x1.afb4d4p-3F, -0x1.08c78cp-4F, -0x1.8600dp-1F,
+          -0x1.cf533p-5F, -0x1.01a384p-5F, -0x1.3db13cp-4F,
+          -0x1.42b18p-8F, -0x1.0e2eacp-2F, 0x1.86cf14p-3F,
+          0x1.1ae9ccp-3F}},
     };
 
     for (const auto& policy : policies)
